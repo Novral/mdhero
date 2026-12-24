@@ -1559,6 +1559,7 @@
         <FrontmatterBar />
         <MarkdownRenderer
           html={$docStore.renderedHtml}
+          selectionKey={$activeTabId}
           onImageClick={(src, all, idx) => { lightboxImages = all; lightboxIndex = idx; lightboxVisible = true; }}
           onLocalLink={handleLocalLink}
           onTaskToggle={tasksClickable ? handleTaskToggle : undefined}

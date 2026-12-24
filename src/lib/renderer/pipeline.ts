@@ -362,6 +362,21 @@ function buildRenderer(): MarkdownIt {
   addSourceLinePlugin(instance);
   addTaskLinePlugin(instance);
   addDirPlugin(instance);
+
+  // Keep the original inline Markdown when rendering changes the cell's text.
+  // Plain cells can be copied directly, without duplicating large tables in HTML.
+  for (const type of ["th_open", "td_open"]) {
+    instance.renderer.rules[type] = (tokens, index, options, env, renderer) => {
+      const inline = tokens[index + 1];
+      if (inline?.type === "inline" && inline.content) {
+        const children = inline.children;
+        if (children?.length !== 1 || children[0].type !== "text" || children[0].content !== inline.content) {
+          tokens[index].attrSet("data-cell-source", inline.content);
+        }
+      }
+      return renderer.renderToken(tokens, index, options);
+    };
+  }
   return instance;
 }
 

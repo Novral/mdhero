@@ -6,6 +6,7 @@
   import { tocEntries, activeHeadingId, extractToc, isObserverPaused } from "$lib/stores/toc";
   import { aiLookup, setPendingSelection } from "$lib/stores/aiLookup";
   import { document as documentStore } from "$lib/stores/document";
+  import { attachTableSelection } from "$lib/utils/table-selection";
   import { openSections, readOpenSections, applyOpenSections, openAllDetails, revealInDetails } from "$lib/utils/details";
   import { t, translate } from "$lib/i18n";
   import mermaid from "mermaid";
@@ -14,11 +15,14 @@
 
   let {
     html = "",
+    selectionKey,
     onImageClick = (_src: string, _all: string[], _idx: number) => {},
     onLocalLink,
     onTaskToggle,
   }: {
     html: string;
+    /** The View tab owns the cell selection. Split preview keeps native text selection. */
+    selectionKey?: string | null;
     onImageClick?: (src: string, allImages: string[], index: number) => void;
     /**
      * Called when a link to a local file (relative or absolute path, no URL
@@ -44,6 +48,17 @@
   }
 
   let articleEl: HTMLElement | undefined = $state();
+  let tableSelection: ReturnType<typeof attachTableSelection> | undefined;
+
+  $effect(() => {
+    html; // The rendered cells are replaced on reload, even in the same tab.
+    if (!articleEl || !selectionKey) return;
+    tableSelection = attachTableSelection(articleEl);
+    return () => {
+      tableSelection?.destroy();
+      tableSelection = undefined;
+    };
+  });
   let shownPath: string | null = null;
   let observer: IntersectionObserver | undefined;
   let lastMermaidTheme = "";
@@ -155,7 +170,7 @@
   // frontend-side; Rust only needs id/name to build the menu).
   function handleContextMenu(e: MouseEvent) {
     e.preventDefault();
-    const selection = window.getSelection()?.toString() ?? "";
+    const selection = tableSelection?.text() ?? window.getSelection()?.toString() ?? "";
     setPendingSelection(selection);
 
     const providers = get(aiLookup).providers.map((p) => ({
@@ -557,6 +572,35 @@
   :global(html.dark) article :global(th) {
     background: #1c1c1e;
     color: #aeaeb2;
+  }
+
+  @media screen {
+    article :global([data-mdhero-cell]) {
+      position: relative;
+      --range-border: #00985b;
+      --range-fill: rgb(15 23 42 / 9%);
+    }
+
+    :global(html.dark) article :global([data-mdhero-cell]) {
+      --range-border: #34d399;
+      --range-fill: rgb(255 255 255 / 13%);
+    }
+
+    /* Span the collapsed grid lines between cells, keeping the outer edges inside. */
+    article :global([data-mdhero-cell])::after {
+      content: "";
+      position: absolute;
+      inset: 0 -1px -1px 0;
+      pointer-events: none;
+      border: 0 solid var(--range-border);
+      background: var(--range-fill);
+    }
+
+    article :global([data-mdhero-cell~="anchor"])::after { background: transparent; }
+    article :global([data-mdhero-cell~="top"])::after { border-top-width: 2px; }
+    article :global([data-mdhero-cell~="bottom"])::after { bottom: 0; border-bottom-width: 2px; }
+    article :global([data-mdhero-cell~="left"])::after { border-left-width: 2px; }
+    article :global([data-mdhero-cell~="right"])::after { right: 0; border-right-width: 2px; }
   }
 
   /* Blockquotes */

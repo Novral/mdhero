@@ -26,6 +26,7 @@ quicklook/build/
 src/quicklook/component-styles.generated.css
 
 # Playwright output
+/output/playwright/
 /test-results/
 /playwright-report/
 /blob-report/
