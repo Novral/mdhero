@@ -194,6 +194,9 @@ pub fn run() {
                         "redo" => {
                             let _ = window.eval("window.__mdhero_redo?.()");
                         }
+                        "select_all" => {
+                            let _ = window.eval("window.__mdhero_select_all?.()");
+                        }
                         "close" => {
                             let _ = window.eval("window.__mdhero_close_tab?.()");
                         }
@@ -233,10 +236,19 @@ pub fn run() {
         })
         .build(context)
         .expect("error while building tauri application")
-        .run(|_app_handle, event| {
+        .run(|app_handle, event| {
+            if let tauri::RunEvent::Ready = event {
+                // Keep the window hidden until the window-state plugin has
+                // restored its saved position and size. Showing it here
+                // prevents a visible jump from the configured default
+                // position to the restored position during Open With launches.
+                if let Some(window) = app_handle.get_webview_window("main") {
+                    let _ = window.show();
+                }
+            }
+
             #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Opened { urls } = event {
-                let app_handle = _app_handle;
                 let mut file_paths: Vec<String> = Vec::new();
 
                 for url in urls {

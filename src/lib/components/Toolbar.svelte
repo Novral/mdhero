@@ -12,7 +12,6 @@
   import { toolbarHeight } from "$lib/stores/toolbar";
   import { TOOLBAR_HEIGHT } from "$lib/utils/layout";
   import ReaderControls from "./ReaderControls.svelte";
-  import brandLogo from "$lib/assets/mdhero-icon.png";
 
   let {
     onPaste = () => {},
@@ -126,7 +125,7 @@
   async function handleCopyRichText() {
     const article = globalThis.document?.querySelector("article.prose");
     if (!article || !$document.content) return;
-    const success = await copyAsRichText(article.innerHTML, $document.content);
+    const success = await copyAsRichText(article.innerHTML);
     copyFeedback = success ? translate("common.copied") : translate("common.copyFailed");
     showCopyMenu = false;
     setTimeout(() => (copyFeedback = ""), 1500);
@@ -158,8 +157,6 @@
 
 <header class="toolbar" bind:offsetHeight={height}>
   <div class="toolbar-left">
-    <img src={brandLogo} alt="MDHero" width="26" height="26" class="toolbar-logo" />
-    <span class="toolbar-wordmark">MDHero</span>
     <div class="btn-group">
       <button onclick={onOpen} class="btn btn-primary" title={$t('toolbar.openTitle', { mod: MOD })}>
         {$t('toolbar.open')}
@@ -465,25 +462,6 @@
     overflow: hidden;
   }
 
-  .toolbar-logo {
-    flex-shrink: 0;
-    border-radius: 6px;
-    display: block;
-  }
-
-  .toolbar-wordmark {
-    flex-shrink: 0;
-    font-size: 17px;
-    font-weight: 600;
-    color: #1c1c1e;
-    letter-spacing: -0.01em;
-    margin-left: -3px;
-  }
-
-  :global(html.dark) .toolbar-wordmark {
-    color: #e5e5e7;
-  }
-
   .toolbar-right {
     display: flex;
     align-items: center;
@@ -786,12 +764,8 @@
     .more-wrap { display: block; }
   }
 
-  /* The heading keeps shrinking with its ellipsis until here; below this both
-     it and the wordmark give way to the action buttons. These widths fit the
-     longest labels (German), not only the English ones. */
   @media (max-width: 860px) {
     .current-heading { display: none; }
-    .toolbar-wordmark { display: none; }
   }
 
   @media (max-width: 720px) {
@@ -822,6 +796,7 @@
     }
     .toolbar-left {
       flex: 0 1 auto;
+      padding-right: 36px;
     }
     .toolbar-right {
       margin-left: auto;

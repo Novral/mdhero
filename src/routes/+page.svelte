@@ -53,7 +53,6 @@
   import { assembleUrlByIds, consumePendingSelection } from "$lib/stores/aiLookup";
   import FrontmatterBar from "$lib/components/FrontmatterBar.svelte";
   import StatusBar from "$lib/components/StatusBar.svelte";
-  import ProgressBar from "$lib/components/ProgressBar.svelte";
   import ScrollToTop from "$lib/components/ScrollToTop.svelte";
   import ImageLightbox from "$lib/components/ImageLightbox.svelte";
   import UpdateToast from "$lib/components/UpdateToast.svelte";
@@ -804,6 +803,7 @@
 
     // Expose functions for native menu and OS file-open handlers
     (window as any).__mdhero_open_file = () => { openVisible = true; };
+    (window as any).__mdhero_select_all = selectAllFromMenu;
     (window as any).__mdhero_open_path = (path: string) => {
       if (path && rendererReady) {
         openFile(path);
@@ -1065,6 +1065,30 @@
     return tag === "INPUT" || tag === "TEXTAREA" || (el as HTMLElement).isContentEditable;
   }
 
+  /** Select only the document body in reader/raw view. Native Select All on
+   * the WebView selects the whole page, including the toolbar and status bar. */
+  function selectDocumentContent(): boolean {
+    if (isInputFocused() || activeTab?.isEditing) return false;
+
+    const content = rawMode
+      ? document.querySelector<HTMLElement>("pre.raw-source")
+      : document.querySelector<HTMLElement>("article.prose");
+    if (!content) return false;
+
+    const selection = window.getSelection();
+    if (!selection) return false;
+
+    const range = document.createRange();
+    range.selectNodeContents(content);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    return true;
+  }
+
+  function selectAllFromMenu() {
+    if (!selectDocumentContent()) document.execCommand("selectAll");
+  }
+
   function jumpToHeading(direction: "prev" | "next") {
     const headings = [...document.querySelectorAll("article h1[id], article h2[id], article h3[id], article h4[id], article h5[id], article h6[id]")]
       .filter((h) => !isInClosedDetails(h));
@@ -1123,6 +1147,13 @@
   }
 
   function handleKeydown(e: KeyboardEvent) {
+    // Reader-mode Select All should exclude the app chrome. Editors and
+    // ordinary inputs keep their native selection behavior.
+    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === "a") {
+      if (selectDocumentContent()) e.preventDefault();
+      return;
+    }
+
     // Cmd+1-9 tab switching
     if ((e.metaKey || e.ctrlKey) && e.key >= "1" && e.key <= "9") {
       e.preventDefault();
@@ -1425,7 +1456,6 @@
 
 <div class="min-h-screen transition-colors page-root">
   {#if !zenMode}
-    <ProgressBar />
     <Toolbar
       onOpen={() => (openVisible = true)}
       onPaste={() => { pasteDefaultMode = "paste"; pasteVisible = true; }}

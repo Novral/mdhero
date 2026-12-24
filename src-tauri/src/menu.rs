@@ -151,9 +151,12 @@ pub fn create_menu_with_labels<R: Runtime>(
             &PredefinedMenuItem::cut(app, predefined_label(labels, "menu.cut"))?,
             &PredefinedMenuItem::copy(app, predefined_label(labels, "menu.copy"))?,
             &PredefinedMenuItem::paste(app, predefined_label(labels, "menu.paste"))?,
-            &PredefinedMenuItem::select_all(
+            &MenuItem::with_id(
                 app,
-                predefined_label(labels, "menu.selectAll"),
+                "select_all",
+                tr(labels, "menu.selectAll", "Select All"),
+                true,
+                Some("CmdOrCtrl+A"),
             )?,
             &PredefinedMenuItem::separator(app)?,
             &MenuItem::with_id(

@@ -736,7 +736,9 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    padding: 7px 14px;
+    height: 30px;
+    box-sizing: border-box;
+    padding: 0 14px;
     font-size: 12px;
     color: #5f6368;
     background: transparent;
@@ -790,7 +792,7 @@
   /* Home tab */
   .home-tab {
     min-width: auto;
-    padding: 7px 10px;
+    padding: 0 10px;
     flex-shrink: 0;
   }
 
@@ -935,6 +937,7 @@
   }
 
   .tabbar.side .tab {
+    height: auto;
     max-width: none;
     min-width: 0;
     padding: 6px 6px 6px 10px;
@@ -942,7 +945,7 @@
   }
 
   .tabbar.side .home-tab {
-    padding: 7px 10px;
+    padding: 6px 10px;
     margin-bottom: 4px;
   }
 

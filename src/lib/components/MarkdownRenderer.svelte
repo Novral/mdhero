@@ -7,6 +7,7 @@
   import { aiLookup, setPendingSelection } from "$lib/stores/aiLookup";
   import { document as documentStore } from "$lib/stores/document";
   import { attachTableSelection } from "$lib/utils/table-selection";
+  import { copyRenderedSelection } from "$lib/utils/clipboard";
   import { openSections, readOpenSections, applyOpenSections, openAllDetails, revealInDetails } from "$lib/utils/details";
   import { t, translate } from "$lib/i18n";
   import mermaid from "mermaid";
@@ -199,8 +200,10 @@
 
   onMount(() => {
     articleEl?.addEventListener("contextmenu", handleContextMenu);
+    articleEl?.addEventListener("copy", copyRenderedSelection);
     return () => {
       articleEl?.removeEventListener("contextmenu", handleContextMenu);
+      articleEl?.removeEventListener("copy", copyRenderedSelection);
       observer?.disconnect();
       // Remove the body-level tooltip so it can't outlive the component.
       tooltipEl?.remove();
