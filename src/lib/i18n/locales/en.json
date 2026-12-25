@@ -243,6 +243,8 @@
     "autoPresentMarpHint": "Open documents with {code} frontmatter as a slideshow.",
     "hardLineBreaks": "Keep single line breaks",
     "hardLineBreaksHint": "Start a new line wherever the text does, as chat apps and GitHub comments do. When off, lines next to each other join into one paragraph (standard Markdown).",
+    "keepCopyFormatting": "Keep text formatting when copying",
+    "keepCopyFormattingHint": "Keep bold text, list numbers and bullets when copying in View mode. Equations remain editable with either setting.",
     "multiFormatTableCopy": "Copy tables in multiple formats",
     "multiFormatTableCopyHint": "Copy selected cells in View mode as editable tables for WPS or Word. Turn off to copy only Markdown.",
     "clickableTasks": "Tick off tasks by clicking",

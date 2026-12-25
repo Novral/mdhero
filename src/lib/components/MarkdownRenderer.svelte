@@ -198,12 +198,16 @@
     }).catch((err) => console.error("show_ai_context_menu failed:", err));
   }
 
+  function handleCopy(event: ClipboardEvent) {
+    copyRenderedSelection(event, $settings.keepCopyFormatting);
+  }
+
   onMount(() => {
     articleEl?.addEventListener("contextmenu", handleContextMenu);
-    articleEl?.addEventListener("copy", copyRenderedSelection);
+    articleEl?.addEventListener("copy", handleCopy);
     return () => {
       articleEl?.removeEventListener("contextmenu", handleContextMenu);
-      articleEl?.removeEventListener("copy", copyRenderedSelection);
+      articleEl?.removeEventListener("copy", handleCopy);
       observer?.disconnect();
       // Remove the body-level tooltip so it can't outlive the component.
       tooltipEl?.remove();

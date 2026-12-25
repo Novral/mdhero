@@ -243,6 +243,8 @@
     "autoPresentMarpHint": "Ouvrir les documents avec {code} dans le frontmatter comme un diaporama.",
     "hardLineBreaks": "Conserver les retours à la ligne simples",
     "hardLineBreaksHint": "Commence une nouvelle ligne partout où le texte en a une, comme dans les messageries et les commentaires GitHub. Désactivé, les lignes qui se suivent forment un seul paragraphe (Markdown standard).",
+    "keepCopyFormatting": "Conserver la mise en forme à la copie",
+    "keepCopyFormattingHint": "Conserver le gras, les numéros et les puces en mode lecture. Les équations restent modifiables dans les deux cas.",
     "multiFormatTableCopy": "Copier les tableaux dans plusieurs formats",
     "multiFormatTableCopyHint": "En mode lecture, copiez les cellules sélectionnées en tableau modifiable dans WPS ou Word. Désactivez cette option pour copier uniquement le Markdown.",
     "clickableTasks": "Cocher les tâches d’un clic",

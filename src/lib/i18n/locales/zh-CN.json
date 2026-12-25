@@ -242,6 +242,8 @@
     "autoPresentMarpHint": "frontmatter 包含 {code} 的文档以幻灯片方式打开。",
     "hardLineBreaks": "保留单个换行",
     "hardLineBreaksHint": "在文本换行处另起一行，就像聊天应用和 GitHub 评论那样。关闭时，相邻的行会合并为一个段落（标准 Markdown）。",
+    "keepCopyFormatting": "复制时保留正文格式",
+    "keepCopyFormattingHint": "在查看模式下复制时保留加粗、列表序号和项目符号。关闭后仍可粘贴可编辑公式。",
     "multiFormatTableCopy": "表格多格式复制",
     "multiFormatTableCopyHint": "在查看模式中框选单元格时，开启后可粘贴为 WPS 或 Word 表格，关闭时仅复制 Markdown 源码。",
     "clickableTasks": "点击勾选任务",

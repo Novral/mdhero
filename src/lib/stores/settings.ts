@@ -32,6 +32,7 @@ export interface ReaderSettings {
   /** Tick off a task by clicking its checkbox in View mode, which saves the
    *  file. Off keeps the checkboxes read-only. */
   clickableTasks: boolean;
+  keepCopyFormatting: boolean;
   multiFormatTableCopy: boolean;
   /** Zen mode: only the document, without the toolbar, tabs, ToC or status
    *  bar. Remembered across launches, and in Settings and the View menu (#216). */
@@ -136,6 +137,7 @@ function loadSettings(): ReaderSettings {
     wrapCodeBlocks: false,
     hardLineBreaks: false,
     clickableTasks: true,
+    keepCopyFormatting: true,
     multiFormatTableCopy: false,
     zenMode: false,
     splitPreviewSide: "right",
@@ -169,6 +171,7 @@ function loadSettings(): ReaderSettings {
         wrapCodeBlocks: storedBoolean(parsed.wrapCodeBlocks, defaults.wrapCodeBlocks),
         hardLineBreaks: storedBoolean(parsed.hardLineBreaks, defaults.hardLineBreaks),
         clickableTasks: storedBoolean(parsed.clickableTasks, defaults.clickableTasks),
+        keepCopyFormatting: storedBoolean(parsed.keepCopyFormatting, defaults.keepCopyFormatting),
         multiFormatTableCopy: storedBoolean(parsed.multiFormatTableCopy, defaults.multiFormatTableCopy),
         zenMode: storedBoolean(parsed.zenMode, defaults.zenMode),
         splitPreviewSide: parsed.splitPreviewSide === "left" ? "left" : "right",

@@ -126,8 +126,29 @@ function compactSpacing(root: HTMLElement): boolean {
   return remove.length > 0;
 }
 
+// Normalize the detached copy before both HTML and WPS serialization. Keep
+// each list item as a block, including when a selection starts inside a list.
+function removeCopyFormatting(container: HTMLElement) {
+  const nodes = container.querySelectorAll<HTMLElement>(
+    "strong, b, h1, h2, h3, h4, h5, h6, ol, ul, li, [style*='font-weight' i]",
+  );
+  for (const node of nodes) {
+    if (node.closest(".katex, table, pre")) continue;
+    if (node.matches("strong, b")) {
+      node.replaceWith(...Array.from(node.childNodes));
+    } else if (node.matches("h1, h2, h3, h4, h5, h6, ol, ul, li")) {
+      const block = document.createElement("div");
+      if (node.dir) block.dir = node.dir;
+      block.append(...Array.from(node.childNodes));
+      node.replaceWith(block);
+    } else {
+      node.style.removeProperty("font-weight");
+    }
+  }
+}
+
 /** Normalize a detached selection for both plain text and Word's HTML paste. */
-export function copyRenderedSelection(event: ClipboardEvent) {
+export function copyRenderedSelection(event: ClipboardEvent, keepFormatting = true) {
   const selection = window.getSelection();
   const root = event.currentTarget;
   if (event.defaultPrevented || !event.clipboardData || !selection || selection.isCollapsed) return;
@@ -146,14 +167,21 @@ export function copyRenderedSelection(event: ClipboardEvent) {
 
   const container = document.createElement("div");
   container.append(range.cloneContents());
-  copyFragment(event, container);
+  if (!keepFormatting) removeCopyFormatting(container);
+  // Even a text-only range may inherit bold or a list marker from an ancestor
+  // outside the cloned range if the WebView handles the copy itself.
+  const content = prepareClipboard(container, !keepFormatting);
+  if (keepFormatting && !content.changed) return;
+  writeCopyEvent(event, content);
 }
 
 /** The fragment is detached and consumed while preparing clipboard formats. */
-export function copyFragment(event: ClipboardEvent, container: HTMLElement, plainText?: string) {
+export function copyFragment(event: ClipboardEvent, container: HTMLElement, plainText: string) {
+  writeCopyEvent(event, prepareClipboard(container, true, plainText));
+}
+
+function writeCopyEvent(event: ClipboardEvent, content: ReturnType<typeof prepareClipboard>) {
   if (!event.clipboardData) return;
-  const content = prepareClipboard(container, false, plainText);
-  if (!content.changed) return;
   event.clipboardData.setData("text/plain", content.text);
   event.clipboardData.setData("text/html", content.html);
   event.preventDefault();

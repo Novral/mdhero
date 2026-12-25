@@ -188,6 +188,19 @@
 
           <label class="setting-row">
             <div class="setting-text">
+              <span class="setting-label">{$t('settings.keepCopyFormatting')}</span>
+              <span class="setting-hint">{$t('settings.keepCopyFormattingHint')}</span>
+            </div>
+            <input
+              type="checkbox"
+              checked={$settings.keepCopyFormatting}
+              onchange={(e) => settings.update((s) => ({ ...s, keepCopyFormatting: e.currentTarget.checked }))}
+              class="setting-switch"
+            />
+          </label>
+
+          <label class="setting-row">
+            <div class="setting-text">
               <span class="setting-label">{$t('settings.multiFormatTableCopy')}</span>
               <span class="setting-hint">{$t('settings.multiFormatTableCopyHint')}</span>
             </div>
