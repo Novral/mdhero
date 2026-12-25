@@ -39,3 +39,7 @@ corepack pnpm tauri dev  # desktop development
 ```
 
 On CI, install Rust with `dtolnay/rust-toolchain@stable` and pnpm with `pnpm/action-setup@v5`. Keep the local toolchain pins aligned with those workflow steps.
+
+# 仓库地址
+- 我的Fork仓库:https://github.com/Novral/mdhero
+- 上游仓库：https://github.com/vaibhav-kakde-in/mdhero
