@@ -685,6 +685,15 @@
     switchMode(rawMode ? "viewer" : "raw");
   }
 
+  // Recheck after opening files, lowering the limit, or saving pending edits.
+  $effect(() => {
+    const limit = $settings.maxOpenFiles;
+    if ($tabs.length <= limit) return;
+    untrack(() => {
+      for (const id of tabStore.excessFileTabs(limit)) void handleCloseTab(id);
+    });
+  });
+
   async function handleCloseTab(id: string): Promise<boolean> {
     const t = $tabs.find((x) => x.id === id);
     if (!t) return false;

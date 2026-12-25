@@ -1,5 +1,6 @@
 import { get } from "svelte/store";
 import { tabStore } from "../stores/tabs";
+import { settings } from "../stores/settings";
 import { openFile, pathExists } from "./files";
 
 /**
@@ -15,8 +16,12 @@ export async function restoreSession(): Promise<number> {
   const saved = tabStore.getSavedSession();
   if (!saved || saved.paths.length === 0) return 0;
 
+  // Limit the work on launch as well as the number of visible tabs.
+  const order = saved.openOrder ?? saved.paths;
+  const keep = new Set(order.slice(-get(settings).maxOpenFiles));
   let restored = 0;
   for (const path of saved.paths) {
+    if (!keep.has(path)) continue;
     try {
       if (!(await pathExists(path))) continue;
       await openFile(path);
@@ -24,6 +29,7 @@ export async function restoreSession(): Promise<number> {
     } catch {}
   }
   if (restored === 0) return 0;
+  if (saved.openOrder) tabStore.restoreOpenOrder(saved.openOrder);
 
   const tabs = get(tabStore.tabs);
   const active = saved.activePath ? tabs.find((t) => t.filePath === saved.activePath) : undefined;

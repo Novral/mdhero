@@ -18,6 +18,7 @@ export interface ReaderSettings {
   autoPresentMarp: boolean;
   /** Reopen the files that were open when the app last ran (#72). */
   restoreTabsOnLaunch: boolean;
+  maxOpenFiles: number;
   /** Width of the table-of-contents sidebar in px (#108). */
   tocWidth: number;
   /** Whether the table-of-contents sidebar was left open, so the toolbar button
@@ -31,6 +32,7 @@ export interface ReaderSettings {
   /** Tick off a task by clicking its checkbox in View mode, which saves the
    *  file. Off keeps the checkboxes read-only. */
   clickableTasks: boolean;
+  multiFormatTableCopy: boolean;
   /** Zen mode: only the document, without the toolbar, tabs, ToC or status
    *  bar. Remembered across launches, and in Settings and the View menu (#216). */
   zenMode: boolean;
@@ -47,6 +49,11 @@ export interface ReaderSettings {
 }
 
 const STORAGE_KEY = "mdhero-settings";
+
+export function normalizeMaxOpenFiles(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return 5;
+  return Math.max(1, Math.min(Number.MAX_SAFE_INTEGER, Math.floor(value)));
+}
 
 /** Text-size bounds shared by every zoom control: the keyboard shortcuts, the
  *  home-screen buttons and Ctrl + mouse wheel. */
@@ -123,11 +130,13 @@ function loadSettings(): ReaderSettings {
     syntaxHighlighting: true,
     autoPresentMarp: true,
     restoreTabsOnLaunch: true,
+    maxOpenFiles: 5,
     tocWidth: DEFAULT_TOC_WIDTH,
     tocOpen: false,
     wrapCodeBlocks: false,
     hardLineBreaks: false,
     clickableTasks: true,
+    multiFormatTableCopy: false,
     zenMode: false,
     splitPreviewSide: "right",
     autoCheckUpdates: true,
@@ -156,9 +165,11 @@ function loadSettings(): ReaderSettings {
         syntaxHighlighting: storedBoolean(parsed.syntaxHighlighting, defaults.syntaxHighlighting),
         autoPresentMarp: storedBoolean(parsed.autoPresentMarp, defaults.autoPresentMarp),
         restoreTabsOnLaunch: storedBoolean(parsed.restoreTabsOnLaunch, defaults.restoreTabsOnLaunch),
+        maxOpenFiles: normalizeMaxOpenFiles(parsed.maxOpenFiles),
         wrapCodeBlocks: storedBoolean(parsed.wrapCodeBlocks, defaults.wrapCodeBlocks),
         hardLineBreaks: storedBoolean(parsed.hardLineBreaks, defaults.hardLineBreaks),
         clickableTasks: storedBoolean(parsed.clickableTasks, defaults.clickableTasks),
+        multiFormatTableCopy: storedBoolean(parsed.multiFormatTableCopy, defaults.multiFormatTableCopy),
         zenMode: storedBoolean(parsed.zenMode, defaults.zenMode),
         splitPreviewSide: parsed.splitPreviewSide === "left" ? "left" : "right",
         autoCheckUpdates: storedBoolean(parsed.autoCheckUpdates, defaults.autoCheckUpdates),

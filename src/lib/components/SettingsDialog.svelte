@@ -2,7 +2,7 @@
   import { closeOnEscape } from "$lib/utils/dialog-escape";
   import { X } from "@lucide/svelte";
   import { invoke } from "@tauri-apps/api/core";
-  import { settings } from "$lib/stores/settings";
+  import { normalizeMaxOpenFiles, settings } from "$lib/stores/settings";
   import { themeMode, type ThemeMode } from "$lib/stores/theme";
   import { isMac, MOD } from "$lib/utils/platform";
   import { t, locale, setLocale, SUPPORTED_LOCALES, type Locale } from "$lib/i18n";
@@ -111,6 +111,27 @@
             />
           </label>
 
+          <label class="setting-row">
+            <div class="setting-text">
+              <span class="setting-label">{$t('settings.maxOpenFiles')}</span>
+              <span class="setting-hint">{$t('settings.maxOpenFilesHint')}</span>
+            </div>
+            <input
+              class="setting-select file-limit"
+              type="number"
+              min="1"
+              step="1"
+              value={$settings.maxOpenFiles}
+              onchange={(e) => {
+                const input = e.currentTarget;
+                const limit = input.value ? normalizeMaxOpenFiles(input.valueAsNumber) : $settings.maxOpenFiles;
+                input.value = String(limit);
+                settings.update((s) => ({ ...s, maxOpenFiles: limit }));
+              }}
+              onkeydown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+            />
+          </label>
+
           {#if showWindowMode}
             <label class="setting-row">
               <div class="setting-text">
@@ -161,6 +182,19 @@
               type="checkbox"
               checked={$settings.hardLineBreaks}
               onchange={(e) => settings.update((s) => ({ ...s, hardLineBreaks: e.currentTarget.checked }))}
+              class="setting-switch"
+            />
+          </label>
+
+          <label class="setting-row">
+            <div class="setting-text">
+              <span class="setting-label">{$t('settings.multiFormatTableCopy')}</span>
+              <span class="setting-hint">{$t('settings.multiFormatTableCopyHint')}</span>
+            </div>
+            <input
+              type="checkbox"
+              checked={$settings.multiFormatTableCopy}
+              onchange={(e) => settings.update((s) => ({ ...s, multiFormatTableCopy: e.currentTarget.checked }))}
               class="setting-switch"
             />
           </label>
@@ -447,6 +481,11 @@
 
   .setting-select:focus {
     border-color: #0891B2;
+  }
+
+  .file-limit {
+    width: 76px;
+    cursor: text;
   }
 
   :global(html.dark) .setting-switch {

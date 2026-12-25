@@ -70,7 +70,26 @@ describe("tab session persistence", () => {
     expect(session().paths).toEqual(["/docs/c.md", "/docs/a.md", "/docs/b.md"]);
 
     store.closeTab(b);
-    expect(session()).toEqual({ paths: ["/docs/c.md", "/docs/a.md"], activePath: "/docs/c.md" });
+    expect(session()).toEqual({
+      paths: ["/docs/c.md", "/docs/a.md"],
+      activePath: "/docs/c.md",
+      openOrder: ["/docs/a.md", "/docs/c.md"],
+    });
+    expect(store.excessFileTabs(1)).toEqual([expect.any(String)]);
+    expect(store.excessFileTabs(1)).not.toContain(store.getActiveTab()!.id);
+  });
+
+  it("protects unsaved changes, temporary tabs and the newest file", async () => {
+    const store = await freshStore();
+    const a = store.addTab("/a.md", "a.md", "", "");
+    store.updateEditContent(a, "edits");
+    store.addTab("new://1", "draft", "", "");
+    const b = store.addTab("/b.md", "b.md", "", "");
+    expect(store.excessFileTabs(1)).toEqual([]);
+    store.addTab("/c.md", "c.md", "", "");
+    expect(store.excessFileTabs(1)).toEqual([b]);
+    store.markSaved(a);
+    expect(store.excessFileTabs(1)).toEqual([a, b]);
   });
 
   it("makes a new document restorable once it is saved to a path", async () => {

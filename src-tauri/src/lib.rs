@@ -3,6 +3,7 @@ pub mod menu;
 mod print;
 mod single_window;
 mod watcher;
+mod wps_clipboard;
 
 use std::sync::Mutex;
 use tauri::Manager;
@@ -148,6 +149,7 @@ pub fn run() {
             single_window::set_open_in_existing_window,
             menu::set_menu_language,
             print::print_page,
+            wps_clipboard::add_wps_document,
         ])
         .setup(|app| {
             let handle = app.handle().clone();

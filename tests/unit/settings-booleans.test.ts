@@ -27,6 +27,7 @@ const BOOLEANS = [
   ["autoCheckUpdates", true],
   ["hardLineBreaks", false],
   ["clickableTasks", true],
+  ["multiFormatTableCopy", false],
   ["zenMode", false],
 ] as const;
 

@@ -1,3 +1,5 @@
+import { copyFragment } from "./clipboard";
+
 type Cell = HTMLTableCellElement;
 
 function markdownRow(cells: string[]) {
@@ -33,8 +35,24 @@ function selectionMarkdown(selected: Cell[][]) {
   return lines.join("\n");
 }
 
+// Office and spreadsheets should receive exactly the selected rectangle.
+// Only the Markdown representation needs an implicit header row.
+function selectionTable(selected: Cell[][]) {
+  const table = document.createElement("table");
+  for (const row of selected) {
+    const section = row[0].localName === "th"
+      ? table.createTHead()
+      : table.tBodies[0] ?? table.createTBody();
+    const tr = section.insertRow();
+    for (const cell of row) tr.append(cell.cloneNode(true));
+  }
+  const container = document.createElement("div");
+  container.append(table);
+  return container;
+}
+
 /** Select rectangular ranges in rendered Markdown tables, including the header. */
-export function attachTableSelection(article: HTMLElement) {
+export function attachTableSelection(article: HTMLElement, multiFormatEnabled: () => boolean) {
   const controller = new AbortController();
   const { signal } = controller;
   let selected: Cell[][] = [];
@@ -146,11 +164,15 @@ export function attachTableSelection(article: HTMLElement) {
     clear();
   }, { capture: true, signal });
   document.addEventListener("copy", event => {
-    if (!event.clipboardData || !window.getSelection()?.isCollapsed) return;
+    if (event.defaultPrevented || !event.clipboardData || !window.getSelection()?.isCollapsed) return;
     const value = selectionMarkdown(selected);
     if (value === undefined) return;
-    event.clipboardData.setData("text/plain", value);
-    event.preventDefault();
+    if (multiFormatEnabled()) {
+      copyFragment(event, selectionTable(selected), value);
+    } else {
+      event.clipboardData.setData("text/plain", value);
+      event.preventDefault();
+    }
   }, { signal });
 
   return {

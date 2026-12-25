@@ -19,6 +19,7 @@
   "license": "MIT",
   "dependencies": {
     "@lucide/svelte": "^1.33.0",
+    "@quirekit/math-omml": "0.4.0",
     "@tauri-apps/api": "^2.11.1",
     "@tauri-apps/plugin-cli": "^2.4.1",
     "@tauri-apps/plugin-dialog": "^2.7.2",

@@ -54,7 +54,7 @@
   $effect(() => {
     html; // The rendered cells are replaced on reload, even in the same tab.
     if (!articleEl || !selectionKey) return;
-    tableSelection = attachTableSelection(articleEl);
+    tableSelection = attachTableSelection(articleEl, () => $settings.multiFormatTableCopy);
     return () => {
       tableSelection?.destroy();
       tableSelection = undefined;

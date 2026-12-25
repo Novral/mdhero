@@ -135,6 +135,7 @@ export function installFakeBackend(seed: FakeSeed): void {
     set_open_in_existing_window: () => null,
     set_menu_language: () => null,
     print_page: () => null,
+    add_wps_document: () => null,
     get_opened_files: () => [...(seed.openAtLaunch ?? [])],
   };
   // </app-commands>

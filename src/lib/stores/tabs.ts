@@ -18,6 +18,7 @@ import {
 
 export interface Tab {
   id: string;
+  openedOrder: number;
   filePath: string;
   fileName: string;
   content: string;
@@ -64,6 +65,8 @@ export interface SavedGroup {
  */
 export interface SavedSession {
   paths: string[];
+  /** Present when dragging or grouping changed the display order. */
+  openOrder?: string[];
   activePath: string | null;
   groups?: SavedGroup[];
 }
@@ -88,6 +91,11 @@ function loadSession(): SavedSession | null {
       paths: parsed.paths.filter((p: unknown) => typeof p === "string" && isRestorablePath(p)),
       activePath: typeof parsed.activePath === "string" ? parsed.activePath : null,
     };
+    if (Array.isArray(parsed.openOrder)) {
+      const paths = new Set(session.paths);
+      const order = parsed.openOrder.filter((path: string) => paths.delete(path));
+      if (paths.size === 0) session.openOrder = order;
+    }
     const groups = Array.isArray(parsed.groups)
       ? parsed.groups.map(loadGroup).filter((g: SavedGroup | null): g is SavedGroup => g !== null)
       : [];
@@ -118,6 +126,7 @@ function saveSession(session: SavedSession) {
 }
 
 function createTabStore() {
+  let nextOrder = 0;
   const tabs = writable<Tab[]>([]);
   const activeTabId = writable<string | null>(HOME_TAB_ID);
   const groups = writable<TabGroup[]>([]);
@@ -129,10 +138,14 @@ function createTabStore() {
   function persistSession() {
     const currentTabs = get(tabs);
     const active = currentTabs.find((t) => t.id === get(activeTabId));
+    const files = currentTabs.filter((t) => isRestorablePath(t.filePath));
     const session: SavedSession = {
-      paths: currentTabs.filter((t) => isRestorablePath(t.filePath)).map((t) => t.filePath),
+      paths: files.map((t) => t.filePath),
       activePath: active && isRestorablePath(active.filePath) ? active.filePath : null,
     };
+    if (files.some((tab, i) => i > 0 && tab.openedOrder < files[i - 1].openedOrder)) {
+      session.openOrder = files.sort((a, b) => a.openedOrder - b.openedOrder).map((t) => t.filePath);
+    }
     const savedGroups = get(groups)
       .map((g) => ({
         name: g.name,
@@ -172,6 +185,25 @@ function createTabStore() {
     return savedSession;
   }
 
+  function restoreOpenOrder(paths: string[]) {
+    const order = new Map(paths.map((path, i) => [path, i - paths.length]));
+    tabs.update((ts) => ts.map((tab) => ({
+      ...tab,
+      openedOrder: order.get(tab.filePath) ?? tab.openedOrder,
+    })));
+  }
+
+  function excessFileTabs(limit: number): string[] {
+    const files = get(tabs).filter((tab) => isRestorablePath(tab.filePath));
+    if (files.length <= limit) return [];
+    files.sort((a, b) => a.openedOrder - b.openedOrder);
+    // Always keep the newest file, even when every older file has edits.
+    return files.slice(0, -1)
+      .filter((tab) => !tab.dirty)
+      .slice(0, files.length - limit)
+      .map((tab) => tab.id);
+  }
+
   function generateId(): string {
     return Math.random().toString(36).slice(2, 10);
   }
@@ -201,6 +233,7 @@ function createTabStore() {
     const id = generateId();
     const newTab: Tab = {
       id,
+      openedOrder: nextOrder++,
       filePath,
       fileName,
       content,
@@ -502,6 +535,8 @@ function createTabStore() {
     setRendered,
     saveScrollPosition,
     getSavedSession,
+    restoreOpenOrder,
+    excessFileTabs,
     shownTabs,
     createGroup,
     moveToGroup,

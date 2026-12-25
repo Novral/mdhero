@@ -14,6 +14,9 @@ importers:
       '@lucide/svelte':
         specifier: ^1.33.0
         version: 1.45.0(svelte@5.57.0(@typescript-eslint/types@8.58.0))
+      '@quirekit/math-omml':
+        specifier: 0.4.0
+        version: 0.4.0
       '@tauri-apps/api':
         specifier: ^2.11.1
         version: 2.11.1
@@ -325,6 +328,15 @@ packages:
 
   '@polka/url@1.0.0-next.29':
     resolution: {integrity: sha512-wwQAWhWSuHaag8c4q/KN/vCoeOJYshAIvMQwD4GpSb3OiZklFfvAgmj0VCBBImRpuF/aFgIRzllXlVX93Jevww==}
+
+  '@quirekit/ime@0.4.0':
+    resolution: {integrity: sha512-XoXpeM8I5F5fuKi/sMAJsCNmcpnqPcb7NfVnNQ1U7Pm74/c7os66N12FqAQTeXScbfec3bkxvB31LyiV6t/fRA==}
+
+  '@quirekit/math-omml@0.4.0':
+    resolution: {integrity: sha512-og6BPS3Qm6ROXB91pJn8iX2d4vi/iATKryCgsXVn/EB0w7hotA95Pi+wL+UoRV8i22FPF3cq0/y8P+x0lm5sZQ==}
+
+  '@quirekit/math@0.4.0':
+    resolution: {integrity: sha512-KGFvu//2LnEObAhRjFFsn92BSyvzUNN6F2wMyRwJhFkdxF9ZBIFDmzIY1xcqE99I6hzC9XrD89rxK7l4CEzoNw==}
 
   '@rollup/rollup-android-arm-eabi@4.60.1':
     resolution: {integrity: sha512-d6FinEBLdIiK+1uACUttJKfgZREXrF0Qc2SmLII7W2AD8FfiZ9Wjd+rD/iRuf5s5dWrr1GgwXCvPqOuDquOowA==}
@@ -1817,6 +1829,16 @@ snapshots:
       playwright: 1.65.2
 
   '@polka/url@1.0.0-next.29': {}
+
+  '@quirekit/ime@0.4.0': {}
+
+  '@quirekit/math-omml@0.4.0':
+    dependencies:
+      '@quirekit/math': 0.4.0
+
+  '@quirekit/math@0.4.0':
+    dependencies:
+      '@quirekit/ime': 0.4.0
 
   '@rollup/rollup-android-arm-eabi@4.60.1':
     optional: true

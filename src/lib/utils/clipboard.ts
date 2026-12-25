@@ -1,15 +1,51 @@
 import { basename } from "./path";
+import { latexToOmml } from "@quirekit/math-omml";
+import { invoke, isTauri } from "@tauri-apps/api/core";
+import { wpsBody } from "./wps-document";
+
+function convertFormula(formula: Element) {
+  const tex = formula.querySelector('.katex-mathml annotation[encoding="application/x-tex"]')?.textContent;
+  const display = !!formula.closest(".katex-display");
+  if (tex) {
+    try {
+      const result = latexToOmml(tex, { display });
+      if (result.ok) return { tex, display, xml: result.xml };
+    } catch {
+      // Keep the source for expressions the converter cannot represent.
+    }
+  }
+  return { tex, display, xml: null };
+}
+
+// Word's HTML importer expects the Office 2004 namespace, even though DOCX
+// uses the 2006 one. Keep the XML inside a comment to preserve tag casing.
+function addWordEquation(formula: Element, omml: string) {
+  const xml = omml.replace(
+    'xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"',
+    'xmlns:m="http://schemas.microsoft.com/office/2004/12/omml"',
+  ).replaceAll("--", "&#45;&#45;");
+
+  formula.before(
+    document.createComment("[if gte msEquation 12]>" + xml + "<![endif]"),
+    document.createComment("[if !msEquation]><!"),
+  );
+  formula.after(document.createComment("<![endif]"));
+}
 
 // Read one representation of the equation. KaTeX's visual spans and its
 // accessible MathML both participate in the WebView's default text selection.
-function simplifyFormula(formula: Element) {
+function simplifyFormula(formula: Element, { tex, display, xml }: ReturnType<typeof convertFormula>) {
   const math = formula.querySelector(".katex-mathml semantics");
   const expression = math?.firstElementChild;
-  const tex = math?.querySelector('annotation[encoding="application/x-tex"]')?.textContent;
+  const delimiter = display ? "$$" : "$";
+  if (xml) addWordEquation(formula, xml);
+  else if (tex) {
+    formula.replaceWith(delimiter + tex + delimiter);
+    return;
+  }
   if (expression) {
     // Keep the TeX for layouts where joining the glyphs would change the value.
     if (tex && expression.querySelector("mfrac, msqrt, mroot, mtable, mover, munder, munderover, msubsup")) {
-      const delimiter = formula.closest(".katex-display") ? "$$" : "$";
       formula.replaceWith(delimiter + tex + delimiter);
       return;
     }
@@ -33,7 +69,8 @@ function simplifyFormula(formula: Element) {
 }
 
 function closestFormula(node: Node) {
-  return (node instanceof Element ? node : node.parentElement)?.closest(".katex");
+  const formula = (node instanceof Element ? node : node.parentElement)?.closest(".katex");
+  return formula?.closest(".katex-display") ?? formula;
 }
 
 const han = /\p{Script=Han}/u;
@@ -109,20 +146,68 @@ export function copyRenderedSelection(event: ClipboardEvent) {
 
   const container = document.createElement("div");
   container.append(range.cloneContents());
-  const content = prepareClipboard(container);
+  copyFragment(event, container);
+}
+
+/** The fragment is detached and consumed while preparing clipboard formats. */
+export function copyFragment(event: ClipboardEvent, container: HTMLElement, plainText?: string) {
+  if (!event.clipboardData) return;
+  const content = prepareClipboard(container, false, plainText);
   if (!content.changed) return;
   event.clipboardData.setData("text/plain", content.text);
   event.clipboardData.setData("text/html", content.html);
   event.preventDefault();
+  if (content.wps) {
+    // Let WebView2 commit the standard formats before extending the clipboard.
+    const payload = content.wps;
+    setTimeout(() => void publishWps(payload), 0);
+  }
 }
 
-function prepareClipboard(container: HTMLElement, force = false) {
+async function publishWps(payload: { marker: string; body: string }) {
+  try {
+    await invoke("add_wps_document", payload);
+  } catch (error) {
+    console.warn("Could not add WPS document to the clipboard", error);
+  }
+}
+
+function prepareClipboard(container: HTMLElement, force = false, plainText?: string) {
   const formulas = container.querySelectorAll(".katex");
-  const changed = compactSpacing(container) || formulas.length > 0;
-  if (!changed && !force) return { changed, html: "", text: "" };
+  const tables = container.querySelectorAll("table");
+  const changed = (plainText === undefined && compactSpacing(container)) || formulas.length > 0 || tables.length > 0;
+  if (!changed && !force) return { changed, html: "", text: "", wps: null };
   const originalScripts = new Set(container.querySelectorAll("sub, sup"));
-  formulas.forEach(simplifyFormula);
-  const html = container.innerHTML;
+  const equations = new Map(Array.from(formulas, formula => [formula, convertFormula(formula)] as const));
+  let wps = null;
+  // HTML carries links and images in ordinary selections. WPS needs its native
+  // format for equations and for the standalone cell range copied by dragging.
+  if ((equations.size || plainText !== undefined) && isTauri() && navigator.platform.startsWith("Win")) {
+    const body = wpsBody(container, equations);
+    if (body) wps = { marker: "<!--mdhero-" + crypto.randomUUID() + "-->", body };
+  }
+  equations.forEach((equation, formula) => simplifyFormula(formula, equation));
+  // The viewer stylesheet is unavailable to HTML clipboard consumers.
+  for (const table of tables) {
+    table.setAttribute("border", "1");
+    table.style.borderCollapse = "collapse";
+    for (const cell of table.querySelectorAll<HTMLElement>("th, td")) {
+      delete cell.dataset.mdheroCell;
+      delete cell.dataset.cellSource;
+      cell.style.border = "1px solid #b4b4b4";
+      cell.style.padding = "4px 8px";
+    }
+  }
+  // Word ignores <section> boundaries and merges adjacent display equations.
+  // Give each display its own paragraph in the clipboard fragment.
+  for (const block of container.querySelectorAll(".katex-display")) {
+    if (block.closest("p")) continue;
+    const paragraph = document.createElement("p");
+    paragraph.append(...Array.from(block.childNodes));
+    block.replaceWith(paragraph);
+  }
+  const html = (wps?.marker ?? "") + container.innerHTML;
+  if (plainText !== undefined) return { changed, html, text: plainText, wps };
   for (const script of Array.from(container.querySelectorAll("sub, sup")).reverse()) {
     if (originalScripts.has(script)) continue;
     const marker = script.localName === "sub" ? "_" : "^";
@@ -135,7 +220,7 @@ function prepareClipboard(container: HTMLElement, force = false) {
   container.style.cssText = "position:fixed;left:-10000px;top:0;opacity:0;pointer-events:none";
   document.body.append(container);
   try {
-    return { changed, html, text: container.innerText };
+    return { changed, html, text: container.innerText, wps };
   } finally {
     container.remove();
   }
@@ -182,6 +267,7 @@ export async function copyAsRichText(html: string): Promise<boolean> {
     await navigator.clipboard.write([
       new ClipboardItem({ "text/html": htmlBlob, "text/plain": textBlob }),
     ]);
+    if (content.wps) await publishWps(content.wps);
     return true;
   } catch {
     return false;
